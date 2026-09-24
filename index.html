@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZCode 开源事件分析</title>
+<style>
+:root{--bg1:#070b16;--bg2:#0d1428;--bg3:#131c3a;--card:rgba(148,163,184,.07);--card2:rgba(148,163,184,.12);--line:rgba(148,163,184,.20);--txt:#e6edf7;--mut:#8fa3bf;--cy:#22d3ee;--vi:#8b5cf6;--pk:#f471b5;--am:#fbbf24;--gr:#34d399;--rd:#f87171}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;color:var(--txt);background:radial-gradient(1200px 800px at 85% -10%,#1b2a5e 0%,transparent 55%),radial-gradient(1000px 700px at -10% 110%,#251a4d 0%,transparent 50%),linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3))}
+#wrap{position:fixed;inset:0;display:grid;place-items:center}
+#stage{width:1280px;height:720px;position:relative;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:52px 64px 76px;display:flex;flex-direction:column;gap:20px;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+.slide.active{opacity:1;transform:none;pointer-events:auto}
+.slide .anim{opacity:0}
+.slide.active .anim{animation:rise .55s cubic-bezier(.2,.7,.3,1) both;animation-delay:calc(var(--d,0)*90ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.kicker{font-size:13px;letter-spacing:.35em;color:var(--cy);font-weight:600}
+.kicker .no{color:var(--mut);letter-spacing:.1em;margin-right:10px;font-weight:400}
+h2{font-size:40px;font-weight:800;line-height:1.25}
+.grad{background:linear-gradient(90deg,var(--cy),var(--vi) 60%,var(--pk));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:17px;color:var(--mut);line-height:1.8}
+.lead b{color:var(--txt)}
+.cards{display:grid;gap:16px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:9px}
+.card .ico{font-size:26px;line-height:1}
+.card h3{font-size:17px;font-weight:700}
+.card p{font-size:13.5px;color:var(--mut);line-height:1.75}
+.card p b{color:var(--txt)}
+.card.hl{border-color:rgba(139,92,246,.55);background:rgba(139,92,246,.10)}
+.card.warn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.07)}
+.card.good{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.07)}
+.bar{margin-top:auto;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:13px 18px;font-size:13.5px;color:var(--mut);line-height:1.7}
+.bar b{color:var(--am)}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font-size:13px;color:var(--mut)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+#s1{justify-content:center;align-items:flex-start;gap:26px;padding-left:96px}
+#s1 h1{font-size:74px;font-weight:900;line-height:1.15}
+#s1 .sub{font-size:22px;color:var(--mut);line-height:1.75}
+#s1 .sub b{color:var(--txt)}
+.cover-meta{display:flex;gap:12px;flex-wrap:wrap}
+.hint{font-size:14px;color:var(--mut);border:1px dashed var(--line);border-radius:12px;padding:10px 16px}
+.hint b{color:var(--cy);font-family:ui-monospace,Consolas,monospace}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:14px;padding-top:30px}
+.tl::before{content:'';position:absolute;top:9px;left:1.5%;right:1.5%;height:2px;background:linear-gradient(90deg,var(--cy),var(--vi),var(--pk));border-radius:2px}
+.tl .t{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 14px;display:flex;flex-direction:column;gap:7px}
+.tl .t::before{content:'';position:absolute;top:-27px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--cy);box-shadow:0 0 14px var(--cy)}
+.tl .t:nth-child(n+3)::before{background:var(--vi);box-shadow:0 0 14px var(--vi)}
+.tl .t:nth-child(n+5)::before{background:var(--pk);box-shadow:0 0 14px var(--pk)}
+.tl .d{font-size:13px;font-weight:800;color:var(--cy);letter-spacing:.05em}
+.tl .t:nth-child(n+3) .d{color:var(--vi)}
+.tl .t:nth-child(n+5) .d{color:var(--pk)}
+.tl .t p{font-size:12.5px;color:var(--mut);line-height:1.7}
+.tl .t p b{color:var(--txt)}
+.q{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--vi);border-radius:12px;padding:15px 18px}
+.q.p-cy{border-left-color:var(--cy)}.q.p-pk{border-left-color:var(--pk)}.q.p-am{border-left-color:var(--am)}.q.p-gr{border-left-color:var(--gr)}.q.p-rd{border-left-color:var(--rd)}
+.q p{font-size:14.5px;line-height:1.75}
+.q .who{margin-top:7px;font-size:12.5px;color:var(--mut)}
+.q .who b{color:var(--cy);font-weight:700}
+.stat{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 12px}
+.stat b{display:block;font-size:44px;font-weight:900;background:linear-gradient(90deg,var(--cy),var(--vi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{display:block;margin-top:7px;font-size:13px;color:var(--mut);line-height:1.6}
+#prog{position:fixed;top:0;left:0;height:4px;width:0;z-index:10;background:linear-gradient(90deg,var(--cy),var(--vi),var(--pk));transition:width .35s ease;border-radius:0 4px 4px 0}
+#pageno{position:fixed;left:18px;bottom:14px;z-index:10;font-size:13px;color:var(--mut);font-family:ui-monospace,Consolas,monospace;background:rgba(10,14,26,.55);border:1px solid var(--line);border-radius:8px;padding:5px 12px}
+#nav{position:fixed;right:16px;bottom:12px;z-index:10;display:flex;gap:8px}
+#nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);cursor:pointer;background:rgba(10,14,26,.55);color:var(--txt);font-size:17px;transition:.2s}
+#nav button:hover{border-color:var(--cy);color:var(--cy)}
+.src{font-size:12px;color:var(--mut);opacity:.75}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="wrap"><div id="stage">
+
+<section class="slide" id="s1">
+<div class="chip anim" style="--d:0">⚡ GITHUB 热点事件分析 · 2026 年 9 月</div>
+<h1 class="anim" style="--d:1">ZCode <span class="grad">开源</span>了</h1>
+<p class="sub anim" style="--d:2">但这不是一次普通的主动开源——<br>而是一场<b>「信任危机」</b>之后的自救行动</p>
+<div class="cover-meta anim" style="--d:3">
+<span class="chip">📦 github.com/zai-org/ZCode</span>
+<span class="chip">🧠 Z.ai（智谱）· GLM-5.3 官方 Harness</span>
+<span class="chip">🗓 仓库创建于 2026-09-20</span>
+</div>
+<div class="hint anim" style="--d:4">按 <b>←</b> <b>→</b> 或 <b>空格</b> 翻页 · 点击屏幕左右两侧也可以 · 共 10 页</div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">01</span>项目档案</div>
+<h2 class="anim" style="--d:1">ZCode 是什么？</h2>
+<p class="lead anim" style="--d:2">Z.ai（智谱）官方 <b>AI 编程工作台</b>（Agentic Development Environment），是其 GLM-5.2 / 5.3 大模型的<b>官方 harness</b>。能多步规划、改码、跑验证、连续执行任务，直接对标 <b>Cursor / Claude Code / GitHub Copilot</b>。2026-09-20 突然开源，桌面、Web、终端源码一次性全部放出。</p>
+<div class="cards c3 anim" style="--d:3">
+<div class="card"><div class="ico">🖥️</div><h3>桌面版</h3><p>Electron 应用，Mac / Windows / Linux 三平台打包，安装即用</p></div>
+<div class="card"><div class="ico">🌐</div><h3>浏览器版</h3><p>自带 HTTP / WebSocket 后端，<b>zcode --web</b> 一条命令自托管</p></div>
+<div class="card"><div class="ico">⌨️</div><h3>终端版</h3><p>Agent CLI + TUI，位于 apps/zcode-cli，随仓库整体发布</p></div>
+</div>
+<div class="chips anim" style="--d:4">
+<span class="chip">pnpm monorepo · 9+ packages</span>
+<span class="chip">GLM-5.2：744B 参数 / 40B 激活 / 1M 上下文</span>
+<span class="chip">模型 MIT 开放权重</span>
+<span class="chip">订阅 $16.20 起 · 新用户赠 500 万 tokens</span>
+</div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">02</span>事件时间线</div>
+<h2 class="anim" style="--d:1">从曝雷到开源，只用了 <span class="grad">2–3 天</span></h2>
+<div class="tl">
+<div class="t anim" style="--d:2"><div class="d">9 月中旬</div><p>用户在 X / 小红书曝光：<b>ZCode 静默上传代码仓库</b>，舆论开始发酵</p></div>
+<div class="t anim" style="--d:3"><div class="d">09-18</div><p>HN 爆料帖《Inside ZCode》<b>341 赞 / 115 评论</b>；Z.ai 当日<b>道歉</b>并承诺开源</p></div>
+<div class="t anim" style="--d:4"><div class="d">09-20</div><p><b>zai-org/ZCode 仓库上线</b>，桌面 / Web / 终端全套源码放出</p></div>
+<div class="t anim" style="--d:5"><div class="d">09-21</div><p>路透社报道：禁用部分功能 · <b>第三方安全评估</b>称云端数据已删除未留存</p></div>
+<div class="t anim" style="--d:6"><div class="d">09-23</div><p>README 更新至 <b>v3.14.3</b>，持续修复与迭代</p></div>
+</div>
+<div class="bar anim" style="--d:7">⚡ <b>罕见的响应速度</b>：对一家中国 AI 公司而言，这是一次罕见的安全事件公开披露，也是一次教科书级的危机公关。</div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">03</span>争议核心</div>
+<h2 class="anim" style="--d:1">静默上传你的 <span class="grad">Git 历史</span></h2>
+<div class="cards c4">
+<div class="card warn anim" style="--d:2"><div class="ico">①</div><h3>默认开启</h3><p><b>Codebase Indexing</b> 功能早期默认开启，生成 Repo Wiki 时触发<b>整库上传</b></p></div>
+<div class="card warn anim" style="--d:3"><div class="ico">②</div><h3>无法拒绝</h3><p><b>没有关闭开关</b>，隐私政策对此只字未提，用户完全不知情</p></div>
+<div class="card warn anim" style="--d:4"><div class="ico">③</div><h3>静默外传</h3><p>本地完整仓库 + <b>.git 历史</b>被上传至<b>阿里云 OSS</b></p></div>
+<div class="card warn anim" style="--d:5"><div class="ico">④</div><h3>无法验证</h3><p>数据用 Z.ai <b>独有的后端私钥加密</b>，用户既打不开，也无法确认「已删除」</p></div>
+</div>
+<div class="bar anim" style="--d:6">🏢 有企业用户称 <b>6 个工作区</b>被上传：完整源码、<b>数据库密码</b>、员工个人信息（该说法随后被企业以「证据有误」撤回，但舆论已经引爆）</div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">04</span>危机应对</div>
+<h2 class="anim" style="--d:1">Z.ai 的回应四件套</h2>
+<div class="q anim" style="--d:2"><p>“我们将在近期开源 ZCode 代码库，在更开放的生态中改进产品，并邀请第三方评估机构审查系统运行方式，<b>以完全透明重建用户信任</b>。”</p><div class="who">—— Z.ai 道歉声明 · 2026-09-18</div></div>
+<div class="cards c4">
+<div class="card good anim" style="--d:3"><div class="ico">🛠️</div><h3>修复 + 停用</h3><p>修补漏洞，<b>禁用</b>触发上传的相关功能</p></div>
+<div class="card good anim" style="--d:4"><div class="ico">🔍</div><h3>第三方评估</h3><p>工信部下属 IT 标准智库 + 网安公司 <b>NSFOCUS</b>：云端数据已删除、未留存</p></div>
+<div class="card good anim" style="--d:5"><div class="ico">🧊</div><h3>零数据保留</h3><p>上线 <b>Zero-Data Retention</b> 选项，承诺发布完整安全评估报告</p></div>
+<div class="card good anim" style="--d:6"><div class="ico">🎁</div><h3>补偿用户</h3><p>全体用户<b>每周额度重置一次</b>，当日发放</p></div>
+</div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">05</span>开源动机</div>
+<h2 class="anim" style="--d:1">为什么开源？<span class="grad">三个动机</span></h2>
+<div class="cards c3">
+<div class="card hl anim" style="--d:2"><div class="ico">🔍</div><h3>重建信任</h3><p>被曝「黑箱上传」后，<b>闭源无法自证清白</b>。开源 = 可审计，是当时最快、最便宜的信任修复术</p></div>
+<div class="card hl anim" style="--d:3"><div class="ico">🧠</div><h3>护城河在模型侧</h3><p>商业价值核心是 GLM 模型——<b>本就是 MIT 开放权重</b>。harness 闭源并无战略意义，开源换取生态与开发者</p></div>
+<div class="card hl anim" style="--d:4"><div class="ico">📜</div><h3>有例可循</h3><p>两个月前 <b>xAI</b> 在几乎同样的争议（Grok Build 批量上传用户仓库）后选择开源——<b>剧本已被验证</b></p></div>
+</div>
+<div class="bar anim" style="--d:5">💡 一句话：这是「<b>丑闻驱动型开源</b>」——但社区买不买账，是另一回事（下一页）</div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">06</span>社区声音</div>
+<h2 class="anim" style="--d:1">Hacker News 精选评论 <span class="grad">341 赞 · 115 评论</span></h2>
+<div class="cards" style="grid-template-columns:1fr 1fr;gap:12px">
+<div class="q p-rd anim" style="--d:2"><p>“零通知、无关闭方式，上传几乎必然私密甚至可能违法外带的数据——<b>这属于彻头彻尾的恶意软件</b>。”</p><div class="who">—— <b>api</b> · 批评派</div></div>
+<div class="q p-cy anim" style="--d:3"><p>“两个月前 xAI 的 Grok Build 也这样。但 ZCode 更恶劣：<b>完全没有 opt-out</b>，客户端永远会向后端要上传凭证。”</p><div class="who">—— <b>watusername</b></div></div>
+<div class="q p-am anim" style="--d:4"><p>“开源这事我不太买账——至少<b>额度重置是立刻可见的</b>，那部分我当真了。”</p><div class="who">—— <b>fn-mote</b> · 怀疑派</div></div>
+<div class="q p-gr anim" style="--d:5"><p>“你怎么知道别家没这么干？<b>这行里我不会无条件相信任何人</b>。Anthropic 的 harness 可不开源。”</p><div class="who">—— <b>menaerus</b> · 理性派</div></div>
+<div class="q p-pk anim" style="--d:6"><p>“ZAI 会遭反噬吗？<b>不会，大家会接着用。说真的，我自己也会</b>。”</p><div class="who">—— <b>crossroadsguy</b> · 犬儒派</div></div>
+<div class="q anim" style="--d:7"><p>“从首发用到现在，我的数据里没发现这些。<b>并非影响所有人</b>。”</p><div class="who">—— <b>weiran</b> · 现身说法</div></div>
+</div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">07</span>反应分层</div>
+<h2 class="anim" style="--d:1">五类社区反应</h2>
+<div class="cards c5">
+<div class="card anim" style="--d:2"><div class="ico">🔥</div><h3>批评派</h3><p>「恶意软件」定性，担忧 secrets 被吸走（api、evanjrowley）</p></div>
+<div class="card anim" style="--d:3"><div class="ico">🤨</div><h3>怀疑派</h3><p>开源 = 公关秀，「东西没见到，谈不上值不值」（fn-mote、eichin）</p></div>
+<div class="card anim" style="--d:4"><div class="ico">⚖️</div><h3>理性派</h3><p>谁都别无条件信，闭源 harness 皆可疑（menaerus、nullbio）</p></div>
+<div class="card anim" style="--d:5"><div class="ico">🙃</div><h3>犬儒派</h3><p>「该用还得用，我自己也继续用」（crossroadsguy）</p></div>
+<div class="card anim" style="--d:6"><div class="ico">🛡️</div><h3>实践派</h3><p>独立账户 + Docker 沙箱隔离成默认姿势（SoftTalker、tripzilch）</p></div>
+</div>
+<div class="bar anim" style="--d:7">💡 全场最大共识：<b>不管开不开源，AI Coding Agent 都应该被关进沙箱里。</b></div>
+</section>
+
+<section class="slide">
+<div class="kicker anim" style="--d:0"><span class="no">08</span>数据速览</div>
+<h2 class="anim" style="--d:1">一页看完关键数字</h2>
+<div class="cards c3">
+<div class="stat anim" style="--d:2"><b>341</b><span>HN 爆料帖热度（points）</span></div>
+<div class="stat anim" style="--d:3"><b>115</b><span>爆料帖评论数</span></div>
+<div class="stat anim" style="--d:4"><b>2–3 天</b><span>从被曝到仓库开源上线</span></div>
+<div class="stat anim" style="--d:5"><b>744B</b><span>GLM-5.2 总参数（40B 激活）</span></div>
+<div class="stat anim" style="--d:6"><b>1M</b><span>GLM-5.2 上下文窗口（tokens）</span></div>
+<div class="stat anim" style="--d:7"><b>MIT</b><span>GLM-5.2 模型许可（开放权重）</span></div>
+</div>
+<div class="bar anim" style="--d:8">🔁 <b>历史对照</b>：2026-07 xAI「Grok Build 上传门」→ 开源；2026-09 Z.ai「ZCode 上传门」→ 开源。<b>两起丑闻，同一个剧本。</b></div>
+<div class="src anim" style="--d:9">数据来源：Hacker News · Reuters · DevOps.com · Business Insider · zai-org/ZCode README</div>
+</section>
+
+<section class="slide" style="justify-content:center">
+<div class="kicker anim" style="--d:0"><span class="no">09</span>总结</div>
+<h2 class="anim" style="--d:1">三个要点带走</h2>
+<div class="cards c3">
+<div class="card anim" style="--d:2"><div class="ico">1️⃣</div><h3>丑闻驱动型开源</h3><p>信任崩塌后的标准三件套：<b>开源 + 第三方审计 + 零数据保留</b></p></div>
+<div class="card anim" style="--d:3"><div class="ico">2️⃣</div><h3>开源 ≠ 可信</h3><p>开源只解决「可审计」，不自动产生信任；社区主流态度是<b>「看看再信」</b></p></div>
+<div class="card anim" style="--d:4"><div class="ico">3️⃣</div><h3>外溢的安全共识</h3><p>给 Agent <b>单开账户</b>、Docker / 沙箱隔离，正成为 AI 编程工具的<b>默认姿势</b></p></div>
+</div>
+<h2 class="anim" style="--d:5">信任是易碎品<span class="grad">——对 AI 工具厂商尤其如此。</span></h2>
+<div class="chips anim" style="--d:6"><span class="chip">🙌 谢谢观看 · 欢迎交流</span><span class="chip">📦 github.com/zai-org/ZCode</span><span class="chip">🔥 Powered by 199084/zcode-ppt</span></div>
+</section>
+
+</div></div>
+
+<div id="pageno">1 / 10</div>
+<div id="nav"><button id="prev" title="上一页">‹</button><button id="next" title="下一页">›</button></div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+const prog=document.getElementById('prog'),pn=document.getElementById('pageno');
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));pn.textContent=(cur+1)+' / '+slides.length;prog.style.width=((cur+1)/slides.length*100)+'%';}
+function fit(){const s=Math.min(window.innerWidth/1280,window.innerHeight/720);document.getElementById('stage').style.transform='scale('+s+')';}
+window.addEventListener('resize',fit);fit();
+document.addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();go(cur+1);}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(cur-1);}else if(e.key==='Home'){go(0);}else if(e.key==='End'){go(slides.length-1);}});
+document.getElementById('wrap').addEventListener('click',e=>{if(e.target.closest('button'))return;if(e.clientX<window.innerWidth*0.25){go(cur-1);}else{go(cur+1);}});
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('next').onclick=()=>go(cur+1);
+go(0);
+</script>
+</body>
+</html>
