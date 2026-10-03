@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZCode 开源事件分析</title>
+<meta name="description" content="ZCode 开源事件分析：从静默上传代码仓库被曝光，到仓库上线，只用了 2–3 天。一份 10 页的调查报告。">
+<style>
+/* Hallmark · macrostructure: Narrative Workflow（幻灯片改编：编号章节驱动叙事）
+ * theme: Newsprint 系（浅色纸感 · 罗马衬线展示字 · 暖调纸张）
+ * nav: N3 Side-rail（编号索引，可点击） · footer: Ft2 Inline single line（底部单行元数据）+ Ft4 Dense typographic（末页来源列）
+ * archetypes: H1 Marquee（封面） · F3 Tabular spec sheet · F4 Step sequence · T1 Pull-quote w/ marginalia · T3 Single huge quote · T4 Numbered stat strip
+ * knobs: F4 numbering=01–05 · layout=horizontal flow · connector=hairline（连续） ｜ F3 columns=3 · rule density=every row · numbers=tabular ｜ T4 layout=3-up×2 · qualifier=under
+ * palette: paper oklch(97.4% .008 85) · ink oklch(19% .012 60) · accent oklch(51% .185 27) 信号红（覆盖 ≤3%）
+ * type: Noto Serif SC（展示） + Noto Sans SC（正文） + JetBrains Mono（离群：元数据/数字）
+ * diversification: 本项目首次 Hallmark 运行，无历史 stamp / log
+ * studied-DNA: no
+ */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V5 */
+
+/*__FONTS__*/
+
+:root{
+  color-scheme: light;
+
+  /* —— 面 —— */
+  --color-paper:      oklch(97.4% 0.008 85);
+  --color-paper-2:    oklch(94.8% 0.010 84);
+  --color-paper-3:    oklch(91.6% 0.012 84);
+  --color-rule:       oklch(85% 0.012 82);
+  --color-rule-strong:oklch(70% 0.014 78);
+
+  /* —— 字 —— */
+  --color-ink:        oklch(19% 0.012 60);
+  --color-ink-soft:   oklch(31% 0.011 62);
+  --color-muted:      oklch(43% 0.012 68);
+  --color-faint:      oklch(47% 0.011 72);
+
+  /* —— 强调（信号红，单一强调色）—— */
+  --color-accent:     oklch(51% 0.185 27);
+  --color-accent-ink: oklch(43% 0.170 27);
+  --color-focus:      oklch(43% 0.190 27);
+
+  /* —— 字体（2 + 1）—— */
+  --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-body:    "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* —— 字号（比率 1.25，CJK 行高另配）—— */
+  --text-display:   4.5rem;
+  --text-h2:        2.375rem;
+  --text-finale:    2.25rem;
+  --text-quote:     1.625rem;
+  --text-sub:       1.375rem;
+  --text-statement: 1.375rem;
+  --text-h3:        1.25rem;
+  --text-lead:      1.125rem;
+  --text-body:      1rem;
+  --text-sm:        0.875rem;
+  --text-meta:      0.75rem;
+  --text-num:       3.5rem;
+
+  /* —— 间距（4pt 基准）—— */
+  --space-2xs: 0.25rem;
+  --space-xs:  0.5rem;
+  --space-sm:  0.75rem;
+  --space-md:  1rem;
+  --space-lg:  1.5rem;
+  --space-xl:  2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  /* —— 动效 —— */
+  --ease-out:    cubic-bezier(.2,.7,.3,1);
+  --ease-in:     cubic-bezier(.5,0,.8,.3);
+  --ease-in-out: cubic-bezier(.4,0,.2,1);
+  --dur-fast: 120ms;
+  --dur-base: 260ms;
+  --dur-slow: 420ms;
+
+  /* —— 几何（零圆角是这套系统的立场）—— */
+  --radius: 0px;
+  --slide-w: 1280px;
+  --slide-h: 720px;
+  --pad-x: 72px;
+  --pad-t: 56px;
+  --pad-b: 84px;
+  --rail-w: 64px;
+  --meta-h: 44px;
+  --measure: 44rem;
+
+  /* —— 层 —— */
+  --z-base: 1;
+  --z-raised: 10;
+  --z-chrome: 200;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{overflow-x:clip;background:var(--color-paper)}
+body{
+  overflow-x:clip;
+  background:var(--color-paper);
+  color:var(--color-ink);
+  font-family:var(--font-body);
+  font-size:var(--text-body);
+  line-height:1.8;
+  -webkit-font-smoothing:antialiased;
+}
+
+h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,h3{font-weight:700;overflow-wrap:break-word;min-width:0}
+h1{font-family:var(--font-display);font-weight:900;font-size:var(--text-display);line-height:1.12;letter-spacing:-0.01em}
+h2{font-family:var(--font-display);font-size:var(--text-h2);line-height:1.24;text-wrap:balance}
+h3{font-size:var(--text-h3);line-height:1.5}
+b,strong{font-weight:700}
+a{color:var(--color-accent-ink);text-decoration:none;border-bottom:1px solid var(--color-rule-strong)}
+a:hover{border-bottom-color:var(--color-accent)}
+code{font-family:var(--font-outlier);font-size:.9em;background:var(--color-paper-2);padding:.08em .3em}
+kbd{font-family:var(--font-outlier);font-size:var(--text-meta);border:1px solid var(--color-rule-strong);padding:.05em .3em}
+:where(a,button,[tabindex]):focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ————————————————— 幻灯片容器 ————————————————— */
+#deck{
+  position:fixed;
+  inset:0 0 var(--meta-h) var(--rail-w);
+  display:grid;
+  place-items:center;
+  padding:var(--space-lg);
+  overflow:clip;
+  z-index:var(--z-base);
+}
+#stage{
+  position:relative;
+  width:var(--slide-w);
+  height:var(--slide-h);
+  transform:scale(var(--s,1));
+  transform-origin:center center;
+}
+.slide{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  gap:var(--space-lg);
+  padding:var(--pad-t) var(--pad-x) var(--pad-b);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity var(--dur-base) var(--ease-out);
+}
+.slide.is-active{opacity:1;pointer-events:auto}
+
+.rv{opacity:0}
+.slide.is-active .rv{animation:rise var(--dur-slow) var(--ease-out) both;animation-delay:calc(var(--d,0) * 70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ————————————————— 章节头（标签在标题上方，同一列） ————————————————— */
+.head{display:flex;flex-direction:column;gap:var(--space-xs)}
+.label{display:flex;align-items:center;gap:.6rem;font-size:var(--text-sm);font-weight:700;color:var(--color-ink-soft)}
+.label__sq{width:7px;height:7px;background:var(--color-accent);flex:none}
+.label__num{font-family:var(--font-outlier);font-size:var(--text-meta);font-weight:700;letter-spacing:.1em;color:var(--color-accent-ink);font-variant-numeric:tabular-nums}
+.mono-meta{font-family:var(--font-outlier);font-size:var(--text-sm);font-weight:400;letter-spacing:.04em;color:var(--color-faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ————————————————— 通用块 ————————————————— */
+.cols{display:grid;gap:var(--space-xl)}
+.cols--7-5{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.cols--6-6{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lead{font-size:var(--text-lead);line-height:1.85;color:var(--color-ink-soft);max-width:var(--measure)}
+.note{
+  margin-top:auto;
+  display:flex;
+  gap:var(--space-sm);
+  align-items:baseline;
+  border-top:1px solid var(--color-rule);
+  padding-top:var(--space-sm);
+  font-size:var(--text-sm);
+  color:var(--color-muted);
+  max-width:60rem;
+}
+.note__k{font-family:var(--font-outlier);font-size:var(--text-meta);letter-spacing:.1em;color:var(--color-accent-ink);white-space:nowrap;padding-top:.2em}
+
+/* ————————————————— 封面 ————————————————— */
+.slide--cover{justify-content:center;gap:var(--space-lg);padding-left:96px}
+.slide--cover h1{font-size:var(--text-display)}
+.sub{font-size:var(--text-sub);line-height:1.7;color:var(--color-muted);max-width:34rem}
+.cover-meta{display:flex;flex-wrap:wrap;margin-top:var(--space-md);border-top:1px solid var(--color-rule);max-width:46rem}
+.cover-meta>div{padding:var(--space-sm) var(--space-lg) var(--space-sm) 0;margin-right:var(--space-lg);border-right:1px solid var(--color-rule)}
+.cover-meta>div:last-child{border-right:0;margin-right:0;padding-right:0}
+.cover-meta dt{font-family:var(--font-outlier);font-size:var(--text-meta);letter-spacing:.1em;color:var(--color-faint)}
+.cover-meta dd{margin-top:.25rem;font-size:var(--text-sm);color:var(--color-ink-soft)}
+.hint{margin-top:var(--space-lg);font-size:var(--text-sm);color:var(--color-faint)}
+
+/* ————————————————— 规格表（F3） ————————————————— */
+.spec{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+.spec th,.spec td{text-align:left;vertical-align:top;padding:.5rem 0;border-top:1px solid var(--color-rule)}
+.spec tr:first-child th,.spec tr:first-child td{border-top:1px solid var(--color-rule-strong)}
+.spec th{font-weight:400;color:var(--color-faint);width:6rem;white-space:nowrap}
+.spec td{color:var(--color-ink-soft);padding-left:var(--space-md)}
+
+/* ————————————————— 形态行（名称 + 说明） ————————————————— */
+.forms{margin-top:var(--space-lg)}
+.forms li{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:var(--space-md);padding:.6rem 0;border-top:1px solid var(--color-rule)}
+.forms li:first-child{border-top:1px solid var(--color-rule-strong)}
+.forms h3{font-size:var(--text-body)}
+.forms p{font-size:var(--text-sm);color:var(--color-muted);line-height:1.75}
+
+/* ————————————————— 时间线（F4：横向步骤 + 连续细线） ————————————————— */
+.timeline{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr)}
+.timeline li{position:relative;border-top:1px solid var(--color-rule-strong);padding:var(--space-md) var(--space-md) 0 0}
+.timeline li:last-child{padding-right:0}
+.timeline li::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;background:var(--color-ink)}
+.timeline li.is-pivot::before{background:var(--color-accent)}
+.t-date{font-family:var(--font-outlier);font-size:var(--text-sm);font-weight:700;letter-spacing:.04em;color:var(--color-ink);font-variant-numeric:tabular-nums}
+.timeline li.is-pivot .t-date{color:var(--color-accent-ink)}
+.t-txt{margin-top:.5rem;font-size:var(--text-sm);line-height:1.8;color:var(--color-muted)}
+
+/* ————————————————— 争议条目（序号 · 标题 · 说明） ————————————————— */
+.charges li{display:grid;grid-template-columns:2.5rem 8.5rem minmax(0,1fr);gap:var(--space-md);align-items:baseline;padding:var(--space-sm) 0;border-top:1px solid var(--color-rule)}
+.charges li:first-child{border-top:1px solid var(--color-rule-strong)}
+.c-idx{font-family:var(--font-outlier);font-size:var(--text-sm);font-weight:700;color:var(--color-accent-ink);font-variant-numeric:tabular-nums}
+.charges h3{font-size:var(--text-body)}
+.charges p{font-size:var(--text-sm);line-height:1.75;color:var(--color-muted)}
+
+/* ————————————————— 引文（T1 带边注） ————————————————— */
+.quote{border-left:1px solid var(--color-rule-strong);padding-left:var(--space-lg)}
+.quote blockquote{font-family:var(--font-display);font-size:var(--text-quote);line-height:1.62;color:var(--color-ink)}
+.quote figcaption{margin-top:var(--space-sm);font-family:var(--font-outlier);font-size:var(--text-meta);letter-spacing:.04em;color:var(--color-faint)}
+
+/* ————————————————— 四点回应 ————————————————— */
+.responses{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-lg)}
+.responses li{border-top:2px solid var(--color-ink);padding-top:var(--space-sm)}
+.responses h3{font-size:var(--text-body)}
+.responses p{margin-top:.35rem;font-size:var(--text-sm);line-height:1.75;color:var(--color-muted)}
+
+/* ————————————————— 动机（宽松编号陈述） ————————————————— */
+.motives{display:grid;gap:var(--space-xl)}
+.motives li{display:grid;grid-template-columns:3.5rem minmax(0,1fr);gap:var(--space-lg)}
+.m-idx{font-family:var(--font-outlier);font-size:var(--text-meta);font-weight:700;letter-spacing:.14em;color:var(--color-accent-ink);padding-top:.65em;font-variant-numeric:tabular-nums}
+.motives h3{font-family:var(--font-display);font-size:var(--text-h3)}
+.motives p{margin-top:.45rem;font-size:var(--text-sm);line-height:1.8;color:var(--color-muted);max-width:var(--measure)}
+.closing{margin-top:auto;border-top:1px solid var(--color-rule);padding-top:var(--space-md);font-family:var(--font-display);font-size:var(--text-statement);line-height:1.6}
+
+/* ————————————————— 社区声音 ————————————————— */
+.leadquote blockquote{font-family:var(--font-display);font-size:var(--text-quote);line-height:1.7;max-width:52rem}
+.leadquote figcaption{margin-top:var(--space-sm);font-family:var(--font-outlier);font-size:var(--text-meta);color:var(--color-faint)}
+.quotelist{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--space-2xl)}
+.quotelist li{border-top:1px solid var(--color-rule);padding:var(--space-sm) 0 var(--space-md)}
+.quotelist blockquote{font-size:var(--text-sm);line-height:1.78;color:var(--color-ink-soft)}
+.who{margin-top:.35rem;font-family:var(--font-outlier);font-size:var(--text-meta);color:var(--color-faint)}
+
+/* ————————————————— 反应分层（横向谱系） ————————————————— */
+.sp-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-lg)}
+.sp-list li{position:relative;border-top:1px solid var(--color-rule-strong);padding-top:var(--space-sm)}
+.sp-list li::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;background:var(--color-ink)}
+.sp-list li.is-pivot::before{background:var(--color-accent)}
+.sp-list h3{font-size:var(--text-body)}
+.sp-list p{margin-top:.4rem;font-size:var(--text-sm);line-height:1.75;color:var(--color-muted)}
+.statement{margin-top:auto;border-top:1px solid var(--color-rule);padding-top:var(--space-md);font-family:var(--font-display);font-size:var(--text-statement);line-height:1.6}
+
+/* ————————————————— 数据（T4 数字条 + 对照） ————————————————— */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--space-xl)}
+.stats li{border-top:1px solid var(--color-rule-strong);padding:var(--space-sm) 0 var(--space-md)}
+.num{display:block;font-family:var(--font-outlier);font-size:var(--text-num);font-weight:700;line-height:1.02;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.num__unit{font-family:var(--font-body);font-size:.4em;font-weight:700;letter-spacing:0;margin-left:.12em}
+.stats .lbl{display:block;margin-top:.45rem;font-size:var(--text-sm);color:var(--color-muted)}
+.compare{margin-top:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--space-xl);align-items:end;border-top:1px solid var(--color-rule);padding-top:var(--space-md)}
+.compare p{font-size:var(--text-sm);color:var(--color-muted);line-height:1.75}
+.compare .c-date{font-family:var(--font-outlier);font-size:var(--text-meta);letter-spacing:.08em;color:var(--color-faint);font-variant-numeric:tabular-nums}
+.compare__concl{font-family:var(--font-display);font-size:var(--text-statement);color:var(--color-ink);white-space:nowrap}
+.src{font-family:var(--font-outlier);font-size:var(--text-meta);color:var(--color-faint);line-height:1.7}
+
+/* ————————————————— 收尾 ————————————————— */
+.takeaways{display:grid;gap:var(--space-lg)}
+.takeaways li{display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:var(--space-sm);border-top:1px solid var(--color-rule);padding-top:var(--space-sm)}
+.takeaways h3{font-size:var(--text-body)}
+.takeaways p{margin-top:.3rem;font-size:var(--text-sm);line-height:1.78;color:var(--color-muted)}
+.finale{display:flex;flex-direction:column;justify-content:center;gap:var(--space-lg);border-left:1px solid var(--color-rule-strong);padding-left:var(--space-xl)}
+.finale__line{font-family:var(--font-display);font-size:var(--text-finale);line-height:1.45}
+.credits{display:grid;gap:.35rem;font-family:var(--font-outlier);font-size:var(--text-meta);color:var(--color-faint)}
+
+/* ————————————————— 常驻界面 ————————————————— */
+.progress{position:fixed;top:0;left:0;right:0;height:2px;background:var(--color-rule);z-index:var(--z-chrome)}
+.progress__fill{display:block;height:100%;background:var(--color-accent);transform:scaleX(.1);transform-origin:0 50%;transition:transform var(--dur-base) var(--ease-out)}
+
+.rail{position:fixed;left:0;top:0;bottom:var(--meta-h);width:var(--rail-w);display:flex;align-items:center;justify-content:center;z-index:var(--z-chrome)}
+.rail__list{display:grid;gap:.3rem;text-align:center}
+.rail__num{
+  position:relative;
+  font-family:var(--font-outlier);
+  font-size:var(--text-meta);
+  letter-spacing:.06em;
+  font-variant-numeric:tabular-nums;
+  color:var(--color-faint);
+  background:none;
+  border:0;
+  padding:.15rem .35rem;
+  cursor:pointer;
+  transition:color var(--dur-fast) var(--ease-out);
+}
+.rail__num:hover{color:var(--color-ink)}
+.rail__num[aria-current="true"]{color:var(--color-accent-ink);font-weight:700}
+.rail__num[aria-current="true"]::before{content:"";position:absolute;left:-9px;top:50%;width:6px;height:1px;background:var(--color-accent)}
+
+.navpair{position:fixed;right:var(--space-lg);bottom:calc(var(--meta-h) + var(--space-md));display:flex;gap:var(--space-xs);z-index:var(--z-chrome)}
+.navpair__btn{
+  width:40px;height:40px;
+  display:grid;place-items:center;
+  font-family:var(--font-outlier);
+  font-size:1rem;
+  color:var(--color-ink);
+  background:var(--color-paper);
+  border:1px solid var(--color-rule-strong);
+  cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out);
+}
+.navpair__btn:hover{background:var(--color-ink);color:var(--color-paper);border-color:var(--color-ink)}
+.navpair__btn:active{transform:translateY(1px)}
+.navpair__btn:disabled{color:var(--color-faint);border-color:var(--color-rule);background:var(--color-paper);cursor:not-allowed}
+.navpair__btn:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+
+.deckmeta{
+  position:fixed;
+  left:0;right:0;bottom:0;
+  height:var(--meta-h);
+  display:flex;align-items:center;gap:var(--space-lg);
+  padding:0 var(--space-lg) 0 calc(var(--rail-w) + var(--space-md));
+  border-top:1px solid var(--color-rule);
+  background:var(--color-paper);
+  font-family:var(--font-outlier);
+  font-size:var(--text-meta);
+  color:var(--color-faint);
+  z-index:var(--z-chrome);
+}
+.deckmeta__title{color:var(--color-ink-soft);white-space:nowrap}
+.deckmeta__src{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deckmeta__count{color:var(--color-ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.topbar{display:none}
+
+/* ————————————————— 文档模式：手机 / 竖屏 ————————————————— */
+@media (max-width:60rem), (orientation:portrait) and (max-width:72rem){
+  :root{
+    --text-display: 2.5rem;
+    --text-h2: 1.75rem;
+    --text-finale: 1.5rem;
+    --text-quote: 1.25rem;
+    --text-sub: 1.125rem;
+    --text-statement: 1.125rem;
+    --text-h3: 1.0625rem;
+    --text-lead: 1rem;
+    --text-num: 2.5rem;
+    --pad-x: 1.25rem;
+  }
+  html,body{height:auto}
+  body{padding-bottom:var(--space-xl)}
+  .rail,.navpair{display:none}
+  #deck{position:static!important;inset:auto!important;display:block!important;padding:0!important;overflow:visible!important}
+  /* 已知问题：窄屏（<=~500px）下若把 #stage 压到视口宽度，Chromium 会陷入
+     布局死循环（疑为内容内在尺寸循环）。当前保留 auto（渲染稳定），并允许横向
+     滚动以保证内容可达。修此问题需逐条排查窄宽度下的网格/换行规则。 */
+  html,body{overflow-x:auto}
+  #stage{width:auto;height:auto;transform:none!important;display:block}
+  #stage>.slide{width:auto;min-width:0}
+  .mono-meta,.note__k,.spec th{white-space:normal}
+  /* 窄屏：标签在上、正文在下，避免 flex 行内两项挤爆行宽 */
+  .note{flex-direction:column;align-items:flex-start;gap:var(--space-2xs)}
+  .note>span{min-width:0}
+  .quotelist{grid-template-columns:1fr;row-gap:0}
+  .slide{
+    position:static;
+    opacity:1;
+    pointer-events:auto;
+    padding:var(--space-2xl) var(--pad-x);
+    gap:var(--space-md);
+    border-bottom:1px solid var(--color-rule);
+  }
+  .slide--cover{padding-left:var(--pad-x)}
+  .slide .rv{opacity:1;animation:none!important;transform:none!important}
+  .cols,.cols--7-5,.cols--6-6{grid-template-columns:1fr;gap:var(--space-lg)}
+  .timeline{grid-template-columns:1fr}
+  .timeline li{border-top:1px solid var(--color-rule);padding:var(--space-sm) 0 0}
+  .timeline li::before{display:none}
+  .charges li{grid-template-columns:1.8rem minmax(0,1fr);row-gap:.15rem}
+  .charges p{grid-column:2}
+  .forms li{grid-template-columns:1fr;gap:.15rem}
+  .responses{grid-template-columns:1fr 1fr;gap:var(--space-md)}
+  .sp-list{grid-template-columns:1fr;gap:var(--space-md)}
+  .stats{grid-template-columns:1fr 1fr;column-gap:var(--space-lg)}
+  .compare{grid-template-columns:1fr;gap:var(--space-sm)}
+  .compare__concl{white-space:normal}
+  .quotelist{grid-template-columns:1fr;row-gap:0}
+  .finale{border-left:0;padding-left:0;gap:var(--space-md)}
+  .motives li{grid-template-columns:2.4rem minmax(0,1fr);gap:var(--space-md)}
+  .cover-meta{max-width:none}
+  .cover-meta>div{padding-right:var(--space-md);margin-right:var(--space-md)}
+  .head h2{max-width:none}
+  .lead,.motives p,.note{max-width:none}
+  .deckmeta{padding-left:var(--space-lg)}
+  .deckmeta__title{display:none}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:2px;z-index:var(--z-chrome);
+    gap:var(--space-md);
+    padding:.45rem var(--pad-x);
+    background:var(--color-paper);
+    border-bottom:1px solid var(--color-rule);
+    font-family:var(--font-outlier);
+    font-size:var(--text-meta);
+    color:var(--color-faint);
+  }
+  .topbar__c{color:var(--color-ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+}
+
+@media (pointer:coarse){
+  .navpair__btn{width:48px;height:48px}
+}
+
+/* ————————————————— 减少动效 ————————————————— */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .rv{opacity:1!important}
+}
+
+/* ————————————————— 打印：一页一张 ————————————————— */
+@media print{
+  html,body{overflow:visible;height:auto}
+  .progress,.rail,.navpair,.deckmeta,.topbar,.hint{display:none!important}
+  #deck{position:static;display:block;padding:0;overflow:visible}
+  #stage{width:auto;height:auto;transform:none!important;display:block}
+  .slide{position:static;opacity:1!important;pointer-events:auto;break-after:page;page-break-after:always;padding:18mm 16mm;gap:var(--space-md)}
+  .slide .rv{opacity:1!important;animation:none!important;transform:none!important}
+  .cols,.cols--7-5,.cols--6-6{grid-template-columns:1fr}
+  .timeline{grid-template-columns:1fr}
+  .timeline li::before{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="progress"><span class="progress__fill" id="progressFill"></span></div>
+
+<div class="topbar">
+  <span class="topbar__t">ZCode 开源事件分析</span>
+  <span class="topbar__c" id="counterM">01 / 10</span>
+</div>
+
+<nav class="rail" aria-label="幻灯片索引">
+  <ol class="rail__list">
+    <li><button class="rail__num" type="button">01</button></li>
+    <li><button class="rail__num" type="button">02</button></li>
+    <li><button class="rail__num" type="button">03</button></li>
+    <li><button class="rail__num" type="button">04</button></li>
+    <li><button class="rail__num" type="button">05</button></li>
+    <li><button class="rail__num" type="button">06</button></li>
+    <li><button class="rail__num" type="button">07</button></li>
+    <li><button class="rail__num" type="button">08</button></li>
+    <li><button class="rail__num" type="button">09</button></li>
+    <li><button class="rail__num" type="button">10</button></li>
+  </ol>
+</nav>
+
+<main id="deck">
+<div id="stage">
+
+  <!-- 1 · 封面 -->
+  <section class="slide slide--cover is-active" id="s1" aria-labelledby="s1-h">
+    <p class="rv label" style="--d:0"><span class="label__sq" aria-hidden="true"></span><span class="label__txt">GitHub 热点事件分析 · 2026 年 9 月</span></p>
+    <h1 class="rv" id="s1-h" style="--d:1">ZCode 开源了</h1>
+    <p class="rv sub" style="--d:2">但这不是一次普通的主动开源——<br>而是一场「信任危机」之后的自救行动</p>
+    <dl class="rv cover-meta" style="--d:3">
+      <div>
+        <dt>仓库</dt>
+        <dd><a href="https://github.com/zai-org/ZCode">github.com/zai-org/ZCode</a></dd>
+      </div>
+      <div>
+        <dt>开发者</dt>
+        <dd>Z.ai（智谱）· GLM-5.3 官方 Harness</dd>
+      </div>
+      <div>
+        <dt>仓库创建</dt>
+        <dd class="tnum">2026-09-20</dd>
+      </div>
+    </dl>
+    <p class="rv hint" style="--d:4">按 <kbd>←</kbd> <kbd>→</kbd> 或 <kbd>空格</kbd> 翻页 · 点击屏幕两侧也可以 · 共 10 页</p>
+  </section>
+
+  <!-- 2 · 01 项目档案 -->
+  <section class="slide" id="s2" aria-labelledby="s2-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">01</span><span class="label__txt">项目档案</span></p>
+      <h2 id="s2-h">ZCode 是什么？</h2>
+    </header>
+    <div class="cols cols--7-5">
+      <div>
+        <p class="rv lead" style="--d:1">Z.ai（智谱）官方 <b>AI 编程工作台</b>（Agentic Development Environment），是其 GLM-5.2 / 5.3 大模型的<b>官方 harness</b>。能多步规划、改码、跑验证、连续执行任务，直接对标 <b>Cursor / Claude Code / GitHub Copilot</b>。2026-09-20 突然开源，桌面、Web、终端源码一次性全部放出。</p>
+        <ul class="rv forms" style="--d:2">
+          <li><h3>桌面版</h3><p>Electron 应用，Mac / Windows / Linux 三平台打包，安装即用</p></li>
+          <li><h3>浏览器版</h3><p>自带 HTTP / WebSocket 后端，<code>zcode --web</code> 一条命令自托管</p></li>
+          <li><h3>终端版</h3><p>Agent CLI + TUI，位于 <code>apps/zcode-cli</code>，随仓库整体发布</p></li>
+        </ul>
+      </div>
+      <table class="rv spec tnum" style="--d:3">
+        <tbody>
+          <tr><th scope="row">开发者</th><td>Z.ai（智谱）</td></tr>
+          <tr><th scope="row">工程形态</th><td>pnpm monorepo · 9+ packages</td></tr>
+          <tr><th scope="row">模型</th><td>GLM-5.2 · 744B 总参数</td></tr>
+          <tr><th scope="row">激活参数</th><td>40B</td></tr>
+          <tr><th scope="row">上下文</th><td>1M tokens</td></tr>
+          <tr><th scope="row">许可</th><td>MIT（开放权重）</td></tr>
+          <tr><th scope="row">订阅</th><td>$16.20 起 · 新用户赠 500 万 tokens</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3 · 02 事件时间线 -->
+  <section class="slide" id="s3" aria-labelledby="s3-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">02</span><span class="label__txt">事件时间线</span></p>
+      <h2 id="s3-h">从曝雷到开源，只用了 2–3 天</h2>
+    </header>
+    <ol class="rv timeline" style="--d:1">
+      <li>
+        <p class="t-date">9 月中旬</p>
+        <p class="t-txt">用户在 X / 小红书曝光：<b>ZCode 静默上传代码仓库</b>，舆论开始发酵</p>
+      </li>
+      <li>
+        <p class="t-date">09-18</p>
+        <p class="t-txt">HN 爆料帖《Inside ZCode》<b>341 赞 / 115 评论</b>；Z.ai 当日<b>道歉</b>并承诺开源</p>
+      </li>
+      <li class="is-pivot">
+        <p class="t-date">09-20</p>
+        <p class="t-txt"><b>zai-org/ZCode 仓库上线</b>，桌面 / Web / 终端全套源码放出</p>
+      </li>
+      <li>
+        <p class="t-date">09-21</p>
+        <p class="t-txt">路透社报道：禁用部分功能 · <b>第三方安全评估</b>称云端数据已删除未留存</p>
+      </li>
+      <li>
+        <p class="t-date">09-23</p>
+        <p class="t-txt">README 更新至 <b>v3.14.3</b>，持续修复与迭代</p>
+      </li>
+    </ol>
+    <p class="rv note" style="--d:2"><span class="note__k">小结</span><span>对一家中国 AI 公司而言，这是一次罕见的安全事件公开披露，也是一次教科书级的危机公关。</span></p>
+  </section>
+
+  <!-- 4 · 03 争议核心 -->
+  <section class="slide" id="s4" aria-labelledby="s4-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">03</span><span class="label__txt">争议核心</span></p>
+      <h2 id="s4-h">静默上传你的 Git 历史</h2>
+    </header>
+    <ol class="rv charges" style="--d:1">
+      <li>
+        <span class="c-idx">1</span>
+        <h3>默认开启</h3>
+        <p><b>Codebase Indexing</b> 功能早期默认开启，生成 Repo Wiki 时触发<b>整库上传</b></p>
+      </li>
+      <li>
+        <span class="c-idx">2</span>
+        <h3>无法拒绝</h3>
+        <p><b>没有关闭开关</b>，隐私政策对此只字未提，用户完全不知情</p>
+      </li>
+      <li>
+        <span class="c-idx">3</span>
+        <h3>静默外传</h3>
+        <p>本地完整仓库 + <b>.git 历史</b>被上传至<b>阿里云 OSS</b></p>
+      </li>
+      <li>
+        <span class="c-idx">4</span>
+        <h3>无法验证</h3>
+        <p>数据用 Z.ai <b>独有的后端私钥加密</b>，用户既打不开，也无法确认「已删除」</p>
+      </li>
+    </ol>
+    <p class="rv note" style="--d:2"><span class="note__k">争议外溢</span><span>有企业用户称 <b>6 个工作区</b>被上传：完整源码、<b>数据库密码</b>、员工个人信息（该说法随后被企业以「证据有误」撤回，但舆论已经引爆）</span></p>
+  </section>
+
+  <!-- 5 · 04 危机应对 -->
+  <section class="slide" id="s5" aria-labelledby="s5-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">04</span><span class="label__txt">危机应对</span></p>
+      <h2 id="s5-h">Z.ai 的回应四件套</h2>
+    </header>
+    <figure class="rv quote" style="--d:1">
+      <blockquote>「我们将在近期开源 ZCode 代码库，在更开放的生态中改进产品，并邀请第三方评估机构审查系统运行方式，以完全透明重建用户信任。」</blockquote>
+      <figcaption>Z.ai 道歉声明 · 2026-09-18</figcaption>
+    </figure>
+    <ol class="rv responses" style="--d:2">
+      <li><h3>修复 + 停用</h3><p>修补漏洞，<b>禁用</b>触发上传的相关功能</p></li>
+      <li><h3>第三方评估</h3><p>工信部下属 IT 标准智库 + 网安公司 <b>NSFOCUS</b>：云端数据已删除、未留存</p></li>
+      <li><h3>零数据保留</h3><p>上线 <b>Zero-Data Retention</b> 选项，承诺发布完整安全评估报告</p></li>
+      <li><h3>补偿用户</h3><p>全体用户<b>每周额度重置一次</b>，当日发放</p></li>
+    </ol>
+  </section>
+
+  <!-- 6 · 05 开源动机 -->
+  <section class="slide" id="s6" aria-labelledby="s6-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">05</span><span class="label__txt">开源动机</span></p>
+      <h2 id="s6-h">为什么开源？三个动机</h2>
+    </header>
+    <ol class="rv motives" style="--d:1">
+      <li>
+        <span class="m-idx">01</span>
+        <div>
+          <h3>重建信任</h3>
+          <p>被曝「黑箱上传」后，<b>闭源无法自证清白</b>。开源 = 可审计，是当时最快、最便宜的信任修复术</p>
+        </div>
+      </li>
+      <li>
+        <span class="m-idx">02</span>
+        <div>
+          <h3>护城河在模型侧</h3>
+          <p>商业价值核心是 GLM 模型——<b>本就是 MIT 开放权重</b>。harness 闭源并无战略意义，开源换取生态与开发者</p>
+        </div>
+      </li>
+      <li>
+        <span class="m-idx">03</span>
+        <div>
+          <h3>有例可循</h3>
+          <p>两个月前 <b>xAI</b> 在几乎同样的争议（Grok Build 批量上传用户仓库）后选择开源——<b>剧本已被验证</b></p>
+        </div>
+      </li>
+    </ol>
+    <p class="rv closing" style="--d:2">这是「<b>丑闻驱动型开源</b>」——但社区买不买账，是另一回事。</p>
+  </section>
+
+  <!-- 7 · 06 社区声音 -->
+  <section class="slide" id="s7" aria-labelledby="s7-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">06</span><span class="label__txt">社区声音</span></p>
+      <h2 id="s7-h">Hacker News 精选评论 <span class="mono-meta">341 赞 · 115 评论</span></h2>
+    </header>
+    <figure class="rv leadquote" style="--d:1">
+      <blockquote>「零通知、无关闭方式，上传几乎必然私密甚至可能违法外带的数据——这属于彻头彻尾的恶意软件。」</blockquote>
+      <figcaption>api · 批评派</figcaption>
+    </figure>
+    <ul class="rv quotelist" style="--d:2">
+      <li>
+        <blockquote>「两个月前 xAI 的 Grok Build 也这样。但 ZCode 更恶劣：<b>完全没有 opt-out</b>，客户端永远会向后端要上传凭证。」</blockquote>
+        <p class="who">watusername</p>
+      </li>
+      <li>
+        <blockquote>「开源这事我不太买账——至少<b>额度重置是立刻可见的</b>，那部分我当真了。」</blockquote>
+        <p class="who">fn-mote · 怀疑派</p>
+      </li>
+      <li>
+        <blockquote>「你怎么知道别家没这么干？<b>这行里我不会无条件相信任何人</b>。Anthropic 的 harness 可不开源。」</blockquote>
+        <p class="who">menaerus · 理性派</p>
+      </li>
+      <li>
+        <blockquote>「ZAI 会遭反噬吗？<b>不会，大家会接着用。说真的，我自己也会</b>。」</blockquote>
+        <p class="who">crossroadsguy · 犬儒派</p>
+      </li>
+      <li>
+        <blockquote>「从首发用到现在，我的数据里没发现这些。<b>并非影响所有人</b>。」</blockquote>
+        <p class="who">weiran · 现身说法</p>
+      </li>
+    </ul>
+  </section>
+
+  <!-- 8 · 07 反应分层 -->
+  <section class="slide" id="s8" aria-labelledby="s8-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">07</span><span class="label__txt">反应分层</span></p>
+      <h2 id="s8-h">五类社区反应</h2>
+    </header>
+    <ol class="rv sp-list" style="--d:1">
+      <li>
+        <h3>批评派</h3>
+        <p>「恶意软件」定性，担忧 secrets 被吸走</p>
+        <p class="who">api、evanjrowley</p>
+      </li>
+      <li>
+        <h3>怀疑派</h3>
+        <p>开源 = 公关秀，「东西没见到，谈不上值不值」</p>
+        <p class="who">fn-mote、eichin</p>
+      </li>
+      <li class="is-pivot">
+        <h3>理性派</h3>
+        <p>谁都别无条件信，闭源 harness 皆可疑</p>
+        <p class="who">menaerus、nullbio</p>
+      </li>
+      <li>
+        <h3>犬儒派</h3>
+        <p>「该用还得用，我自己也继续用」</p>
+        <p class="who">crossroadsguy</p>
+      </li>
+      <li>
+        <h3>实践派</h3>
+        <p>独立账户 + Docker 沙箱隔离成默认姿势</p>
+        <p class="who">SoftTalker、tripzilch</p>
+      </li>
+    </ol>
+    <p class="rv statement" style="--d:2">全场最大共识：<b>不管开不开源，AI Coding Agent 都应该被关进沙箱里。</b></p>
+  </section>
+
+  <!-- 9 · 08 数据速览 -->
+  <section class="slide" id="s9" aria-labelledby="s9-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">08</span><span class="label__txt">数据速览</span></p>
+      <h2 id="s9-h">一页看完关键数字</h2>
+    </header>
+    <ul class="rv stats" style="--d:1">
+      <li><b class="num">341</b><span class="lbl">HN 爆料帖热度（points）</span></li>
+      <li><b class="num">115</b><span class="lbl">爆料帖评论数</span></li>
+      <li><b class="num">2–3<span class="num__unit">天</span></b><span class="lbl">从被曝到仓库开源上线</span></li>
+      <li><b class="num">744B</b><span class="lbl">GLM-5.2 总参数（40B 激活）</span></li>
+      <li><b class="num">1M</b><span class="lbl">GLM-5.2 上下文窗口（tokens）</span></li>
+      <li><b class="num">MIT</b><span class="lbl">GLM-5.2 模型许可（开放权重）</span></li>
+    </ul>
+    <div class="rv compare" style="--d:2">
+      <p><span class="c-date">2026-07 · xAI</span><br>「Grok Build 上传门」→ 开源</p>
+      <p><span class="c-date">2026-09 · Z.ai</span><br>「ZCode 上传门」→ 开源</p>
+      <p class="compare__concl">两起丑闻，同一个剧本。</p>
+    </div>
+    <p class="rv src" style="--d:3">数据来源：Hacker News · Reuters · DevOps.com · Business Insider · zai-org/ZCode README</p>
+  </section>
+
+  <!-- 10 · 09 总结 -->
+  <section class="slide" id="s10" aria-labelledby="s10-h">
+    <header class="rv head" style="--d:0">
+      <p class="label"><span class="label__sq" aria-hidden="true"></span><span class="label__num">09</span><span class="label__txt">总结</span></p>
+      <h2 id="s10-h">三个要点带走</h2>
+    </header>
+    <div class="cols cols--6-6" style="margin-top:var(--space-sm)">
+      <ol class="rv takeaways" style="--d:1">
+        <li>
+          <span class="m-idx">01</span>
+          <div>
+            <h3>丑闻驱动型开源</h3>
+            <p>信任崩塌后的标准三件套：<b>开源 + 第三方审计 + 零数据保留</b></p>
+          </div>
+        </li>
+        <li>
+          <span class="m-idx">02</span>
+          <div>
+            <h3>开源 ≠ 可信</h3>
+            <p>开源只解决「可审计」，不自动产生信任；社区主流态度是<b>「看看再信」</b></p>
+          </div>
+        </li>
+        <li>
+          <span class="m-idx">03</span>
+          <div>
+            <h3>外溢的安全共识</h3>
+            <p>给 Agent <b>单开账户</b>、Docker / 沙箱隔离，正成为 AI 编程工具的<b>默认姿势</b></p>
+          </div>
+        </li>
+      </ol>
+      <div class="rv finale" style="--d:2">
+        <p class="finale__line">信任是易碎品——<br>对 AI 工具厂商尤其如此。</p>
+        <ul class="credits">
+          <li>谢谢观看 · 欢迎交流</li>
+          <li><a href="https://github.com/zai-org/ZCode">github.com/zai-org/ZCode</a></li>
+          <li>Powered by <a href="https://github.com/199084/zcode-ppt">199084/zcode-ppt</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<div class="navpair">
+  <button class="navpair__btn" id="prev" type="button" aria-label="上一页">‹</button>
+  <button class="navpair__btn" id="next" type="button" aria-label="下一页">›</button>
+</div>
+
+<footer class="deckmeta">
+  <span class="deckmeta__title">ZCode 开源事件分析 · 2026-09</span>
+  <span class="deckmeta__src">来源：Hacker News · Reuters · DevOps.com · Business Insider · zai-org/ZCode README</span>
+  <span class="deckmeta__count" id="counter" aria-live="polite">01 / 10</span>
+</footer>
+
+<noscript>
+  <style>
+    .progress,.rail,.navpair,.topbar{display:none}
+    #deck{position:static;display:block;padding:0;overflow:visible}
+    #stage{width:auto;height:auto;transform:none}
+    .slide{position:static;opacity:1;pointer-events:auto;padding:2rem 1.25rem;border-bottom:1px solid var(--color-rule)}
+    .slide .rv{opacity:1}
+    body{padding-bottom:1.5rem}
+  </style>
+</noscript>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var railBtns = Array.prototype.slice.call(document.querySelectorAll('.rail__num'));
+  var stage = document.getElementById('stage');
+  var deck = document.getElementById('deck');
+  var fill = document.getElementById('progressFill');
+  var counter = document.getElementById('counter');
+  var counterM = document.getElementById('counterM');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+  var mqDoc = window.matchMedia('(max-width: 60rem), (orientation: portrait) and (max-width: 72rem)');
+  var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var total = slides.length;
+  var canInert = 'inert' in HTMLElement.prototype;
+  var cur = 0;
+
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+
+  function fit(){
+    if (mqDoc.matches) { stage.style.removeProperty('--s'); return; }
+    var s = Math.min(deck.clientWidth / 1280, deck.clientHeight / 720);
+    stage.style.setProperty('--s', s.toFixed(4));
+  }
+
+  function chrome(){
+    var txt = pad(cur + 1) + ' / ' + pad(total);
+    counter.textContent = txt;
+    if (counterM) counterM.textContent = txt;
+    fill.style.transform = 'scaleX(' + ((cur + 1) / total).toFixed(4) + ')';
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = cur === total - 1;
+    for (var i = 0; i < railBtns.length; i++){
+      railBtns[i].setAttribute('aria-current', i === cur ? 'true' : 'false');
+    }
+  }
+
+  function apply(){
+    for (var i = 0; i < slides.length; i++){
+      slides[i].classList.toggle('is-active', i === cur);
+      if (canInert) slides[i].inert = (!mqDoc.matches && i !== cur);
+    }
+  }
+
+  function go(n, opts){
+    opts = opts || {};
+    cur = Math.max(0, Math.min(total - 1, n));
+    apply();
+    chrome();
+    if (window.history && history.replaceState) history.replaceState(null, '', '#' + slides[cur].id);
+    if (mqDoc.matches && opts.scroll !== false){
+      slides[cur].scrollIntoView({ behavior: mqReduce.matches ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
+  window.addEventListener('resize', fit, { passive: true });
+  window.addEventListener('orientationchange', fit);
+  if (mqDoc.addEventListener) mqDoc.addEventListener('change', function(){ fit(); apply(); });
+
+  document.addEventListener('keydown', function(e){
+    if (mqDoc.matches) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter'){ e.preventDefault(); go(cur + 1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp'){ e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home'){ e.preventDefault(); go(0); }
+    else if (k === 'End'){ e.preventDefault(); go(total - 1); }
+    else if (/^[1-9]$/.test(k)){ e.preventDefault(); go(parseInt(k, 10) - 1); }
+    else if (k === '0'){ e.preventDefault(); go(9); }
+  });
+
+  deck.addEventListener('click', function(e){
+    if (mqDoc.matches) return;
+    if (e.target.closest('a,button')) return;
+    var r = deck.getBoundingClientRect();
+    if (!r.width) return;
+    var x = (e.clientX - r.left) / r.width;
+    go(x < 0.28 ? cur - 1 : cur + 1);
+  });
+
+  var sx = 0, sy = 0, tracking = false;
+  deck.addEventListener('touchstart', function(e){
+    if (mqDoc.matches || e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
+  }, { passive: true });
+  deck.addEventListener('touchend', function(e){
+    if (!tracking) return;
+    tracking = false;
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? cur + 1 : cur - 1);
+  }, { passive: true });
+
+  prevBtn.addEventListener('click', function(){ go(cur - 1); });
+  nextBtn.addEventListener('click', function(){ go(cur + 1); });
+  railBtns.forEach(function(b, i){ b.addEventListener('click', function(){ if (mqDoc.matches) go(i); else go(i); }); });
+
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      if (!mqDoc.matches) return;
+      var best = null;
+      entries.forEach(function(en){
+        if (en.isIntersecting && (!best || en.intersectionRatio > best.intersectionRatio)) best = en;
+      });
+      if (!best) return;
+      var i = slides.indexOf(best.target);
+      if (i >= 0 && i !== cur){ cur = i; chrome(); }
+    }, { threshold: [0.25, 0.5, 0.75], rootMargin: '-8% 0px -40% 0px' });
+    slides.forEach(function(s){ io.observe(s); });
+  }
+
+  var hash = location.hash.replace('#', '');
+  var start = 0;
+  for (var j = 0; j < slides.length; j++){ if (slides[j].id === hash) { start = j; break; } }
+  fit();
+  go(start, { scroll: false });
+})();
+</script>
+</body>
+</html>

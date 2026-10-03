@@ -1,0 +1,11 @@
+[
+  {
+    "date": "2026-10-03",
+    "macrostructure": "Narrative Workflow",
+    "theme": "Newsprint",
+    "enrichment": "none（纯排版驱动，无插图）",
+    "brief": "ZCode 开源事件分析 · 10 页调查报告重铸（替换原深色渐变版）",
+    "theme_axes": "light / roman-serif / warm-accent",
+    "notes": "首次运行：把原版的深蓝渐变 + 玻璃拟态 + emoji 图标体系整体替换为印刷调查报告体系；直角零圆角、单一信号红、内嵌中文字体子集。"
+  }
+]

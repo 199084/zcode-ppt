@@ -1,0 +1,79 @@
+/* ZCode 报告体 · 设计 token（可移植版本）
+ * 完整设计系统见 DESIGN.md；本文件可被任何项目直接 @import。
+ * 规则：颜色一律 OKLCH；零圆角；单一强调色（信号红）覆盖面积 ≤3%。
+ */
+
+:root{
+  color-scheme: light;
+
+  /* —— 面 —— */
+  --color-paper:       oklch(97.4% 0.008 85);
+  --color-paper-2:     oklch(94.8% 0.010 84);
+  --color-paper-3:     oklch(91.6% 0.012 84);
+  --color-rule:        oklch(85% 0.012 82);
+  --color-rule-strong: oklch(70% 0.014 78);
+
+  /* —— 字 —— */
+  --color-ink:      oklch(19% 0.012 60);
+  --color-ink-soft: oklch(31% 0.011 62);
+  --color-muted:    oklch(43% 0.012 68);
+  --color-faint:    oklch(47% 0.011 72);
+
+  /* —— 强调 —— */
+  --color-accent:     oklch(51% 0.185 27);
+  --color-accent-ink: oklch(43% 0.170 27);
+  --color-focus:      oklch(43% 0.190 27);
+
+  /* —— 字体（2 + 1：展示 / 正文 / 离群）—— */
+  --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-body:    "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* —— 字号（比率 1.25；CJK 行高另配）—— */
+  --text-display:   4.5rem;
+  --text-h2:        2.375rem;
+  --text-finale:    2.25rem;
+  --text-quote:     1.625rem;
+  --text-sub:       1.375rem;
+  --text-statement: 1.375rem;
+  --text-h3:        1.25rem;
+  --text-lead:      1.125rem;
+  --text-body:      1rem;
+  --text-sm:        0.875rem;
+  --text-meta:      0.75rem;
+  --text-num:       3.5rem;
+
+  /* —— 间距（4pt 基准）—— */
+  --space-2xs: 0.25rem;
+  --space-xs:  0.5rem;
+  --space-sm:  0.75rem;
+  --space-md:  1rem;
+  --space-lg:  1.5rem;
+  --space-xl:  2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  /* —— 动效 —— */
+  --ease-out:    cubic-bezier(.2,.7,.3,1);
+  --ease-in:     cubic-bezier(.5,0,.8,.3);
+  --ease-in-out: cubic-bezier(.4,0,.2,1);
+  --dur-fast: 120ms;
+  --dur-base: 260ms;
+  --dur-slow: 420ms;
+
+  /* —— 几何 —— */
+  --radius:   0px;
+  --slide-w:  1280px;
+  --slide-h:  720px;
+  --pad-x:    72px;
+  --pad-t:    56px;
+  --pad-b:    84px;
+  --rail-w:   64px;
+  --meta-h:   44px;
+  --measure:  44rem;
+
+  /* —— 层 —— */
+  --z-base:   1;
+  --z-raised: 10;
+  --z-chrome: 200;
+}
