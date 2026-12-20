@@ -72,4 +72,4 @@ Hacker News · Reuters · DevOps.com · Business Insider · [zai-org/ZCode](http
 
 ## 许可
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)\n\nMITNC-1.0 是自定义的 source-available 许可，不属于 OSI 认可的开源许可证；它仅授权本仓库权利人有权许可的内容，第三方及上游材料仍适用其各自条款。
